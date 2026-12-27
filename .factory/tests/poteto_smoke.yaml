@@ -1,0 +1,494 @@
+schemaVersion: fabrikon.ofs-test/v1
+name: poteto-smoke
+description: Offline behavioral tests for Poteto Smoke Factory covering all 3 journeys, bounded enterprise loops, cycle caps, and disabled GitHub automations.
+defaults:
+  maxSteps: 64
+fixtures:
+  enterprise_first_pass:
+    outcomes:
+      intake#1:
+        startTransition: vp_reads_post
+        selectedTransition: enterprise
+      enterprise#1:
+        selectedTransition: governance
+      spec_linter#1:
+        selectedTransition: orchestrator
+      orchestrator#1:
+        selectedTransition: rfc_writer
+      rfc_writer#1:
+        selectedTransition: meta_architect
+      meta_architect#1:
+        selectedTransition: orchestrator
+      orchestrator#2:
+        selectedTransition: prompt_refiner
+      prompt_refiner#1:
+        selectedTransition: meta_architect
+      meta_architect#2:
+        selectedTransition: orchestrator
+      orchestrator#3:
+        selectedTransition: whitespace_quota
+      whitespace_quota#1:
+        selectedTransition: factory_dashboard
+      factory_dashboard#1:
+        selectedTransition: orchestrator
+      orchestrator#4:
+        selectedTransition: meta_architect
+      meta_architect#3:
+        selectedTransition: spec_reviewer
+      spec_reviewer#1:
+        selectedTransition: governance_gate
+      governance_gate#1:
+        selectedTransition: eval_harness
+      eval_harness#1:
+        selectedTransition: factory_dashboard
+      factory_dashboard#2:
+        selectedTransition: end
+cases:
+  - name: normal-path-qr-return-to-poteto
+    description: Full normal Poteto journey with one QR migration return through spec_linter and terminal poteto delivery.
+    fixture: enterprise_first_pass
+    outcomes:
+      governance#1:
+        selectedTransition: enterprise
+      factory_sync#1:
+        selectedTransition: qr_migration
+      qr_migration#1:
+        selectedTransition: end
+      enterprise#2:
+        selectedTransition: governance
+      spec_linter#2:
+        selectedTransition: eval_harness
+      eval_harness#2:
+        selectedTransition: factory_dashboard
+      factory_dashboard#3:
+        selectedTransition: end
+      governance#2:
+        selectedTransition: end
+      factory_sync#2:
+        selectedTransition: poteto
+    expect:
+      status: completed
+      stagePath:
+        - intake
+        - vp_reads_post
+        - factory_yaml
+        - enterprise
+        - spec_linter
+        - orchestrator
+        - rfc_writer
+        - meta_architect
+        - orchestrator
+        - prompt_refiner
+        - meta_architect
+        - orchestrator
+        - whitespace_quota
+        - factory_dashboard
+        - orchestrator
+        - meta_architect
+        - spec_reviewer
+        - governance_gate
+        - eval_harness
+        - factory_dashboard
+        - governance
+        - factory_sync
+        - qr_migration
+        - enterprise
+        - spec_linter
+        - eval_harness
+        - factory_dashboard
+        - governance
+        - factory_sync
+        - poteto
+        - end
+      stageWorkers:
+        intake#1: Demo Coordinator
+        vp_reads_post#1: Demo Coordinator
+        factory_yaml#1: Demo Coordinator
+        enterprise#1: Demo Coordinator
+        spec_linter#1: Spec Linter Agent
+        orchestrator#1: Orchestrator Agent
+        rfc_writer#1: RFC Writer Agent
+        meta_architect#1: Meta-Architect Agent
+        prompt_refiner#1: Prompt Refiner Agent
+        whitespace_quota#1: Whitespace Quota Agent
+        spec_reviewer#1: Spec Reviewer Agent
+        governance_gate#1: Demo Coordinator
+        eval_harness#1: Demo Coordinator
+        factory_dashboard#1: Demo Coordinator
+        governance#1: Demo Coordinator
+        factory_sync#1: Demo Coordinator
+        qr_migration#1: Demo Coordinator
+        poteto#1: Demo Coordinator
+  - name: customer-bug-icebox-path
+    description: Bug-only request routes directly through customer_bug and backlog_icebox to end without entering enterprise or governance.
+    outcomes:
+      intake#1:
+        startEdgeEvaluations:
+          - edgeIndex: 0
+            targetStage: backlog_icebox
+            matched: false
+            reason: not an Actual Product return
+          - edgeIndex: 1
+            targetStage: customer_bug
+            matched: true
+            reason: mode is bug
+          - edgeIndex: 2
+            targetStage: vp_reads_post
+            matched: false
+            reason: bug-only demo
+        selectedTransition: end
+      customer_bug#1:
+        selectedTransition: backlog_icebox
+    expect:
+      status: completed
+      stagePath:
+        - intake
+        - customer_bug
+        - backlog_icebox
+        - end
+      stageWorkers:
+        intake#1: Demo Coordinator
+        customer_bug#1: Demo Coordinator
+        backlog_icebox#1: Demo Coordinator
+  - name: actual-product-blocked-to-icebox-path
+    description: Explicit Actual Product request exits governance via actual_product back into intake backlog_icebox with no poteto output.
+    fixture: enterprise_first_pass
+    outcomes:
+      governance#1:
+        selectedTransition: intake
+      factory_sync#1:
+        selectedTransition: actual_product
+      actual_product#1:
+        selectedTransition: end
+      intake#2:
+        startTransition: backlog_icebox
+        selectedTransition: end
+    expect:
+      status: completed
+      stagePath:
+        - intake
+        - vp_reads_post
+        - factory_yaml
+        - enterprise
+        - spec_linter
+        - orchestrator
+        - rfc_writer
+        - meta_architect
+        - orchestrator
+        - prompt_refiner
+        - meta_architect
+        - orchestrator
+        - whitespace_quota
+        - factory_dashboard
+        - orchestrator
+        - meta_architect
+        - spec_reviewer
+        - governance_gate
+        - eval_harness
+        - factory_dashboard
+        - governance
+        - factory_sync
+        - actual_product
+        - intake
+        - backlog_icebox
+        - end
+  - name: enterprise-reviewer-revision-loop
+    description: Exercises the bounded single-pass Spec Reviewer correction loop back to Meta-Architect before completing via QR return and poteto.
+    fixture: enterprise_first_pass
+    outcomes:
+      spec_reviewer#1:
+        selectedTransition: meta_architect
+      meta_architect#4:
+        selectedTransition: spec_reviewer
+      spec_reviewer#2:
+        selectedTransition: governance_gate
+      governance#1:
+        selectedTransition: enterprise
+      factory_sync#1:
+        selectedTransition: qr_migration
+      qr_migration#1:
+        selectedTransition: end
+      enterprise#2:
+        selectedTransition: governance
+      spec_linter#2:
+        selectedTransition: eval_harness
+      eval_harness#2:
+        selectedTransition: factory_dashboard
+      factory_dashboard#3:
+        selectedTransition: end
+      governance#2:
+        selectedTransition: end
+      factory_sync#2:
+        selectedTransition: poteto
+    expect:
+      status: completed
+      stagePath:
+        - intake
+        - vp_reads_post
+        - factory_yaml
+        - enterprise
+        - spec_linter
+        - orchestrator
+        - rfc_writer
+        - meta_architect
+        - orchestrator
+        - prompt_refiner
+        - meta_architect
+        - orchestrator
+        - whitespace_quota
+        - factory_dashboard
+        - orchestrator
+        - meta_architect
+        - spec_reviewer
+        - meta_architect
+        - spec_reviewer
+        - governance_gate
+        - eval_harness
+        - factory_dashboard
+        - governance
+        - factory_sync
+        - qr_migration
+        - enterprise
+        - spec_linter
+        - eval_harness
+        - factory_dashboard
+        - governance
+        - factory_sync
+        - poteto
+        - end
+  - name: enterprise-sub-factory-loop
+    description: Exercises the bounded child-factory recursion loop through sub_factory and meta_factory back to orchestrator.
+    fixture: enterprise_first_pass
+    outcomes:
+      governance_gate#1:
+        selectedTransition: sub_factory
+      sub_factory#1:
+        selectedTransition: meta_factory
+      meta_factory#1:
+        selectedTransition: orchestrator
+      orchestrator#5:
+        selectedTransition: meta_architect
+      meta_architect#4:
+        selectedTransition: spec_reviewer
+      spec_reviewer#2:
+        selectedTransition: governance_gate
+      governance_gate#2:
+        selectedTransition: eval_harness
+      governance#1:
+        selectedTransition: enterprise
+      factory_sync#1:
+        selectedTransition: qr_migration
+      qr_migration#1:
+        selectedTransition: end
+      enterprise#2:
+        selectedTransition: governance
+      spec_linter#2:
+        selectedTransition: eval_harness
+      eval_harness#2:
+        selectedTransition: factory_dashboard
+      factory_dashboard#3:
+        selectedTransition: end
+      governance#2:
+        selectedTransition: end
+      factory_sync#2:
+        selectedTransition: poteto
+    expect:
+      status: completed
+      stagePath:
+        - intake
+        - vp_reads_post
+        - factory_yaml
+        - enterprise
+        - spec_linter
+        - orchestrator
+        - rfc_writer
+        - meta_architect
+        - orchestrator
+        - prompt_refiner
+        - meta_architect
+        - orchestrator
+        - whitespace_quota
+        - factory_dashboard
+        - orchestrator
+        - meta_architect
+        - spec_reviewer
+        - governance_gate
+        - sub_factory
+        - meta_factory
+        - orchestrator
+        - meta_architect
+        - spec_reviewer
+        - governance_gate
+        - eval_harness
+        - factory_dashboard
+        - governance
+        - factory_sync
+        - qr_migration
+        - enterprise
+        - spec_linter
+        - eval_harness
+        - factory_dashboard
+        - governance
+        - factory_sync
+        - poteto
+        - end
+  - name: enterprise-drift-loop
+    description: Exercises the bounded single-pass drift correction loop from factory_dashboard back to meta_architect.
+    fixture: enterprise_first_pass
+    outcomes:
+      factory_dashboard#2:
+        selectedTransition: meta_architect
+      meta_architect#4:
+        selectedTransition: spec_reviewer
+      spec_reviewer#2:
+        selectedTransition: governance_gate
+      governance_gate#2:
+        selectedTransition: eval_harness
+      eval_harness#2:
+        selectedTransition: factory_dashboard
+      factory_dashboard#3:
+        selectedTransition: end
+      governance#1:
+        selectedTransition: intake
+      factory_sync#1:
+        selectedTransition: actual_product
+      actual_product#1:
+        selectedTransition: end
+      intake#2:
+        startTransition: backlog_icebox
+        selectedTransition: end
+    expect:
+      status: completed
+      stagePath:
+        - intake
+        - vp_reads_post
+        - factory_yaml
+        - enterprise
+        - spec_linter
+        - orchestrator
+        - rfc_writer
+        - meta_architect
+        - orchestrator
+        - prompt_refiner
+        - meta_architect
+        - orchestrator
+        - whitespace_quota
+        - factory_dashboard
+        - orchestrator
+        - meta_architect
+        - spec_reviewer
+        - governance_gate
+        - eval_harness
+        - factory_dashboard
+        - meta_architect
+        - spec_reviewer
+        - governance_gate
+        - eval_harness
+        - factory_dashboard
+        - governance
+        - factory_sync
+        - actual_product
+        - intake
+        - backlog_icebox
+        - end
+  - name: enterprise-reviewer-cycle-cap-exceeded
+    description: Exceeding spec_reviewer.maxVisits (2) terminates the run with a cycle cap failure.
+    fixture: enterprise_first_pass
+    outcomes:
+      spec_reviewer#1:
+        selectedTransition: meta_architect
+      meta_architect#4:
+        selectedTransition: spec_reviewer
+      spec_reviewer#2:
+        selectedTransition: meta_architect
+      meta_architect#5:
+        selectedTransition: spec_reviewer
+    expect:
+      status: failed
+      terminalReasonContains: cycle cap exceeded
+  - name: disabled-automation-issue-labeled
+    description: Disabled GitHub issue labeled automation does not trigger even on matching repo and label.
+    provider: github
+    event: issue_labeled
+    payload:
+      action: labeled
+      repository:
+        full_name: acme/api-service
+      label:
+        name: factory:poteto-factory
+      issue:
+        number: 101
+        title: Customer bug report
+        labels:
+          - name: factory:poteto-factory
+    expect:
+      matchedAutomations: []
+      status: no_match
+  - name: disabled-automation-pr-labeled
+    description: Disabled GitHub PR labeled automation does not trigger on matching repo and label.
+    provider: github
+    event: pull_request_labeled
+    payload:
+      action: labeled
+      repository:
+        full_name: acme/api-service
+      label:
+        name: factory:poteto-factory
+      pull_request:
+        number: 202
+        title: Proposal diff
+        labels:
+          - name: factory:poteto-factory
+    expect:
+      matchedAutomations: []
+      status: no_match
+  - name: disabled-automation-pr-review-submitted
+    description: Disabled GitHub PR review submitted automation does not trigger on matching repo and label.
+    provider: github
+    event: pull_request_review_submitted
+    payload:
+      action: submitted
+      repository:
+        full_name: acme/api-service
+      pull_request:
+        number: 202
+        labels:
+          - name: factory:poteto-factory
+      review:
+        state: changes_requested
+    expect:
+      matchedAutomations: []
+      status: no_match
+  - name: disabled-automation-pr-merged
+    description: Disabled GitHub PR closed or merged automation does not trigger on matching merged PR.
+    provider: github
+    event: pull_request_merged
+    payload:
+      action: closed
+      repository:
+        full_name: acme/api-service
+      pull_request:
+        number: 202
+        merged: true
+        labels:
+          - name: factory:poteto-factory
+    expect:
+      matchedAutomations: []
+      status: no_match
+  - name: disabled-automation-issue-mentioned
+    description: Disabled GitHub mentions and assignments automation does not trigger on matching repo, label, and mention.
+    provider: github
+    event: issue_mentioned
+    payload:
+      action: created
+      repository:
+        full_name: acme/api-service
+      issue:
+        number: 101
+        labels:
+          - name: factory:poteto-factory
+      comment:
+        body: "@warp please inspect"
+    expect:
+      matchedAutomations: []
+      status: no_match

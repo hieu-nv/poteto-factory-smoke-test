@@ -1,0 +1,9 @@
+platform:
+  os: macos
+  arch: aarch64
+  mac:
+    version: "27"
+x-fabrikon-runner:
+  harnessTags:
+    - antigravity
+  slots: 2
