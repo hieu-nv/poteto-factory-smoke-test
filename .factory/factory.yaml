@@ -255,7 +255,7 @@ blueprint:
         maxVisits: 2
 x-fabrikon-policy:
   maxTurnsPerAttempt: 25
-  maxTokensPerAttempt: 200000
+  maxTokensPerAttempt: 1000000
   maxStageVisits: 6
   maxRunStages: 64
   runTestSuitesOnPR: true
