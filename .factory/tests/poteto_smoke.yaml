@@ -413,7 +413,7 @@ cases:
     payload:
       action: labeled
       repository:
-        full_name: acme/api-service
+        full_name: hieu-nv/poteto-factory-smoke-test
       label:
         name: factory:poteto-factory
       issue:
@@ -431,7 +431,7 @@ cases:
     payload:
       action: labeled
       repository:
-        full_name: acme/api-service
+        full_name: hieu-nv/poteto-factory-smoke-test
       label:
         name: factory:poteto-factory
       pull_request:
@@ -449,7 +449,7 @@ cases:
     payload:
       action: submitted
       repository:
-        full_name: acme/api-service
+        full_name: hieu-nv/poteto-factory-smoke-test
       pull_request:
         number: 202
         labels:
@@ -466,7 +466,7 @@ cases:
     payload:
       action: closed
       repository:
-        full_name: acme/api-service
+        full_name: hieu-nv/poteto-factory-smoke-test
       pull_request:
         number: 202
         merged: true
@@ -482,7 +482,7 @@ cases:
     payload:
       action: created
       repository:
-        full_name: acme/api-service
+        full_name: hieu-nv/poteto-factory-smoke-test
       issue:
         number: 101
         labels:

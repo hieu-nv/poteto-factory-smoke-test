@@ -3,8 +3,8 @@ name: Poteto Smoke Factory
 codeForges:
   - github
 repositories:
-  - owner: acme
-    name: api-service
+  - owner: hieu-nv
+    name: poteto-factory-smoke-test
     codeForge: github
 integrations: []
 workerDefaults:

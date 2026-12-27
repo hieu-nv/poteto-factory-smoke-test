@@ -30,7 +30,7 @@ Run the declared Blueprint, not the former engineering lifecycle. You are the on
 
 ## Organization context
 
-- The attached working repository is `acme/api-service` on GitHub. This demo does not change it.
+- The attached working repository is `hieu-nv/poteto-factory-smoke-test` on GitHub. This demo does not change it.
 - The definition declares `integrations: []`. No Linear, Jira, or Slack integration or issue tracker is configured. Do not infer one from available tools.
-- The five existing GitHub automations remain scoped to `acme/api-service` and `factory:poteto-factory`, but are disabled for this replacement demo.
+- The five existing GitHub automations remain scoped to `hieu-nv/poteto-factory-smoke-test` and `factory:poteto-factory`, but are disabled for this replacement demo.
 - A limited integration lookup does not establish that the organization has no other connections; distinguish configured factory scope from uninspected organization state.

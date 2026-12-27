@@ -7,14 +7,14 @@ triggers:
       labels:
         - factory:poteto-factory
       repos:
-        - acme/api-service
+        - hieu-nv/poteto-factory-smoke-test
   - provider: github
     event: pull_request_closed
     filter:
       labels:
         - factory:poteto-factory
       repos:
-        - acme/api-service
+        - hieu-nv/poteto-factory-smoke-test
 ---
 You are the factory foreman handling a GitHub pull request closed or merged automation.
 

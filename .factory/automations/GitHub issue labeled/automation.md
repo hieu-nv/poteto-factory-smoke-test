@@ -7,13 +7,13 @@ triggers:
       labels:
         - factory:poteto-factory
       repos:
-        - acme/api-service
+        - hieu-nv/poteto-factory-smoke-test
   - provider: github
     event: issue_created
     filter:
       labels:
         - factory:poteto-factory
       repos:
-        - acme/api-service
+        - hieu-nv/poteto-factory-smoke-test
 ---
 
