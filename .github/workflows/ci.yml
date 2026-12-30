@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Vet and test
+        run: go vet ./... && go test -race ./...
+      - name: Check OFS skills budget and source_rev
+        run: |
+          python3 -c '
+          import re
+          from pathlib import Path
+
+          files = sorted(Path(".factory/skills").glob("*/SKILL.md"))
+          assert len(files) == 5, f"expected 5 skills, got {len(files)}"
+          total = sum(p.stat().st_size for p in files)
+          assert total <= 25600, f"skills total {total} exceeds 25600 bytes"
+          for p in files:
+              text = p.read_text()
+              assert re.search(r"source_rev:\s*\"?[0-9a-f]{40}\"?", text), f"{p}: missing 40-hex source_rev"
+              for bad in ("<resolved-upstream-sha>", "TODO", "TBD", "REPLACE_ME"):
+                  assert bad not in text, f"{p}: contains placeholder {bad}"
+          print(f"OK: {total} bytes across {len(files)} skills")
+          '
