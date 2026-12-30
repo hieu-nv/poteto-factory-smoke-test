@@ -1,0 +1,266 @@
+schemaVersion: fabrikon.ofs-test/v1
+name: pstack-factory-autonomy
+description: Verifies interactive holds, unattended low-risk delivery, protected-path holds, review rejection routing, and maxVisits termination.
+fixtures:
+  low_risk_base:
+    outcomes:
+      intake_plan:
+        status: succeeded
+        outputs:
+          goal_summary: Trim whitespace on task titles in internal/tasks.
+          data_shape: tasks.Task struct stored in tasks.Store with JSON persistence.
+          affected_files:
+            - internal/tasks/store.go
+            - internal/tasks/store_test.go
+          verification_commands:
+            - go vet ./... && go test -race ./...
+          risk_notes: []
+      build:
+        status: succeeded
+        diff:
+          changedFiles:
+            - internal/tasks/store.go
+          addedLines: 6
+          deletedLines: 2
+        outputs:
+          summary: Updated task title normalization.
+          changed_files:
+            - internal/tasks/store.go
+          tests_added_or_updated:
+            - TestStoreLifecycle
+          local_check_passed: true
+        gates:
+          go_vet_test:
+            status: succeeded
+            exitCode: 0
+      prove_review:
+        status: succeeded
+        outputs:
+          verdict: pass
+          pr_title: "fix(tasks): normalize task title whitespace"
+          pr_body: "## Why\nPrevent blank titles.\n\n## Verification\n- go test -race ./..."
+          proof_artifacts:
+            - artifact-proof-001
+          critical_findings: []
+          blast_radius_notes: []
+      ship:
+        status: succeeded
+        outputs:
+          draft: false
+          pull_requests:
+            - code_forge: github
+              owner: hieu-nv
+              name: poteto-factory-smoke-test
+              source_branch: fabrikon/run-demo
+              target_branch: main
+              merge_order: 1
+cases:
+  - name: daytime_interactive_low_risk_holds_human_gate
+    fixture: low_risk_base
+    autonomyMode: interactive
+    outcomes:
+      prove_review:
+        status: succeeded
+        outputs:
+          verdict: pass
+          pr_title: "fix(tasks): normalize task title whitespace"
+          pr_body: "## Why\nPrevent blank titles.\n\n## Verification\n- go test -race ./..."
+          proof_artifacts:
+            - artifact-proof-001
+          critical_findings: []
+          blast_radius_notes: []
+        gates:
+          human_approval_gate:
+            status: open
+    expect:
+      status: waiting_gate
+      stagePath:
+        - intake_plan
+        - build
+        - prove_review
+      gateHoldReasons:
+        human_approval_gate: interactive_mode
+  - name: night_unattended_low_risk_skips_gate_and_ships
+    fixture: low_risk_base
+    autonomyMode: unattended
+    expect:
+      status: completed
+      stagePath:
+        - intake_plan
+        - build
+        - prove_review
+        - ship
+        - end
+      stageWorkers:
+        ship: Shipper
+  - name: night_unattended_auth_change_holds_protected_path
+    fixture: low_risk_base
+    autonomyMode: unattended
+    outcomes:
+      build:
+        status: succeeded
+        diff:
+          changedFiles:
+            - internal/auth/token.go
+          addedLines: 4
+          deletedLines: 1
+        outputs:
+          summary: Adjusted bearer token parsing.
+          changed_files:
+            - internal/auth/token.go
+          tests_added_or_updated:
+            - TestParseBearerToken
+          local_check_passed: true
+        gates:
+          go_vet_test:
+            status: succeeded
+            exitCode: 0
+      prove_review:
+        status: succeeded
+        outputs:
+          verdict: pass
+          pr_title: "fix(auth): tighten bearer token check"
+          pr_body: "## Why\nTighten auth header validation.\n\n## Verification\n- go test -race ./..."
+          proof_artifacts:
+            - artifact-proof-auth
+          critical_findings: []
+          blast_radius_notes:
+            - Touches protected internal/auth/token.go
+        gates:
+          human_approval_gate:
+            status: open
+    expect:
+      status: waiting_gate
+      stagePath:
+        - intake_plan
+        - build
+        - prove_review
+      gateHoldReasons:
+        human_approval_gate: "protected_path: internal/auth/token.go"
+  - name: night_unattended_factory_yaml_holds_protected_path
+    fixture: low_risk_base
+    autonomyMode: unattended
+    outcomes:
+      build:
+        status: succeeded
+        diff:
+          changedFiles:
+            - .factory/factory.yaml
+          addedLines: 2
+          deletedLines: 1
+        outputs:
+          summary: Updated factory configuration.
+          changed_files:
+            - .factory/factory.yaml
+          tests_added_or_updated: []
+          local_check_passed: true
+        gates:
+          go_vet_test:
+            status: succeeded
+            exitCode: 0
+      prove_review:
+        status: succeeded
+        outputs:
+          verdict: pass
+          pr_title: "chore(factory): adjust policy threshold"
+          pr_body: "## Why\nUpdate policy.\n\n## Verification\n- go test -race ./..."
+          proof_artifacts:
+            - artifact-proof-factory
+          critical_findings: []
+          blast_radius_notes:
+            - Touches protected .factory/factory.yaml
+        gates:
+          human_approval_gate:
+            status: open
+    expect:
+      status: waiting_gate
+      stagePath:
+        - intake_plan
+        - build
+        - prove_review
+      gateHoldReasons:
+        human_approval_gate: "protected_path: .factory/factory.yaml"
+  - name: prove_review_reject_bypasses_gate_and_routes_to_build
+    fixture: low_risk_base
+    autonomyMode: interactive
+    outcomes:
+      prove_review#1:
+        status: succeeded
+        outputs:
+          verdict: reject
+          pr_title: ""
+          pr_body: ""
+          proof_artifacts: []
+          critical_findings:
+            - file: internal/tasks/store.go
+              line: 42
+              repro: go test -race ./internal/tasks
+          blast_radius_notes: []
+      build#2:
+        status: succeeded
+        diff:
+          changedFiles:
+            - internal/tasks/store.go
+          addedLines: 8
+          deletedLines: 2
+        outputs:
+          summary: Fixed review finding.
+          changed_files:
+            - internal/tasks/store.go
+          tests_added_or_updated:
+            - TestStoreLifecycle
+          local_check_passed: true
+        gates:
+          go_vet_test:
+            status: succeeded
+            exitCode: 0
+      prove_review#2:
+        status: succeeded
+        outputs:
+          verdict: pass
+          pr_title: "fix(tasks): handle review finding"
+          pr_body: "## Why\nFix bug.\n\n## Verification\n- go test -race ./..."
+          proof_artifacts:
+            - artifact-proof-002
+          critical_findings: []
+          blast_radius_notes: []
+        gates:
+          human_approval_gate:
+            status: open
+    expect:
+      status: waiting_gate
+      stagePath:
+        - intake_plan
+        - build
+        - prove_review
+        - build
+        - prove_review
+      gateHoldReasons:
+        human_approval_gate: interactive_mode
+  - name: repeated_rejections_hit_max_visits_and_fail_before_ship
+    fixture: low_risk_base
+    autonomyMode: unattended
+    outcomes:
+      prove_review:
+        status: succeeded
+        outputs:
+          verdict: reject
+          pr_title: ""
+          pr_body: ""
+          proof_artifacts: []
+          critical_findings:
+            - file: internal/tasks/store.go
+              line: 42
+              repro: go test -race ./internal/tasks
+          blast_radius_notes: []
+    expect:
+      status: failed
+      stagePath:
+        - intake_plan
+        - build
+        - prove_review
+        - build
+        - prove_review
+        - build
+        - prove_review
+      terminalReasonContains: 'cycle cap exceeded for stage "build" (3 visits)'

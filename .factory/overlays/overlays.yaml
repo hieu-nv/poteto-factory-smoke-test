@@ -1,0 +1,4 @@
+schemaVersion: "0.2.0"
+environments:
+  - name: local-macos
+    description: Local macOS 27 Apple Silicon runner profile for offline CLI checks and local smoke runs.

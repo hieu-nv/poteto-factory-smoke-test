@@ -1,9 +1,9 @@
 platform:
-  os: macos
-  arch: aarch64
-  mac:
-    version: "27"
+  os: linux
+  arch: x86_64
+  linux:
+    dockerImage: "golang:1.26"
 x-fabrikon-runner:
   harnessTags:
     - antigravity
-  slots: 2
+  slots: 1

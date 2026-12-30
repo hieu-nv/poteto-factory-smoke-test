@@ -1,5 +1,6 @@
 schemaVersion: "0.2.0"
 name: Poteto Smoke Factory
+description: Four-worker pstack software factory for tasksvc.
 codeForges:
   - github
 repositories:
@@ -12,253 +13,323 @@ workerDefaults:
     type: antigravity
     model: gemini-4-carbon-low
   runner: default
-scorerDefaults:
-  model: gemini-4-carbon-low
-  runner: default
+  budget:
+    maxUsd: 5.0
+    maxTokens: 1000000
+    warnAtPercent: 80
+    onExceed: stop
 blueprint:
-  worker: Poteto Factory Foreman
+  worker: Intake and Plan
   start:
-    to: intake
+    to: intake_plan
   stages:
-    intake:
-      displayName: 1. Strategic Alignment & Intake
-      description: Icebox customer bugs or turn executive inspiration into factory.yaml.
-      worker: Demo Coordinator
-      inputs: The exact request, task ID, mode, actual factory baseline/proposal, decisions and recovered manifest.
-      outputs: The manifest, artifact paths, next_scope and next_stage. Preserve them across every scope handoff.
-      to:
-        - stage: enterprise
-          when: next_scope is enterprise; factory.yaml v4.1 enters the Spec Linter Agent.
-        - stage: end
-          when: next_scope is end; the customer bug remains in the Backlog Icebox.
-      start:
-        to:
-          - stage: backlog_icebox
-            when: next_stage is backlog_icebox; Actual Product is blocked on Meta-Factory v2.
-          - stage: customer_bug
-            when: This is a new bug-only demo; mode is bug.
-          - stage: vp_reads_post
-            when: This is a normal or explicitly requested Actual Product demo. Default.
-      stages:
-        customer_bug:
-          displayName: "Customer Bug\n(Checkout broken since Oct)"
-          worker: Demo Coordinator
-          prompt: Read factory-governance and demo-artifacts. Perform customer_bug; preserve the actual report and record its evidence.
-          to:
-            - stage: backlog_icebox
-              when: "auto-triage: out of scope; next_stage is backlog_icebox."
-        backlog_icebox:
-          displayName: "Backlog Icebox\n(Est. Q4 2029)"
-          worker: Demo Coordinator
-          prompt: Read factory-governance and demo-artifacts. Perform backlog_icebox with the actual request and blocker; do not repair the product.
-          to: end
-        vp_reads_post:
-          displayName: "VP reads X post\nabout Software Factories"
-          worker: Demo Coordinator
-          prompt: Read factory-governance and demo-artifacts. Perform vp_reads_post; retain the requested real factory change and reference context.
-          to: factory_yaml
-        factory_yaml:
-          displayName: factory.yaml v4.1
-          worker: Demo Coordinator
-          prompt: Read factory-governance and demo-artifacts. Inventory and validate the actual factory baseline; do not generate a miniature replacement.
-          to: end
+    intake_plan:
+      displayName: Intake and Plan
+      description: Inspect affected code, name the core data shape, classify risk, and list verification commands.
+      worker: Intake and Plan
+      inputs: Work item title, body, repository context, and optional steering_notes.
+      outputs: goal_summary, data_shape, affected_files, verification_commands, risk_notes
+      prompt: Read pstack-core and pstack-plan. Inspect the affected code, name the core data shape, classify risk, list verification commands, and emit the intake_plan JSON contract.
+      budget:
+        maxUsd: 0.5
+        warnAtPercent: 80
+        onExceed: pause_gate
       x-fabrikon-stage:
+        writable: false
+        detached: true
+        executionMode: plan
+        pushBranch: false
         maxVisits: 2
-    enterprise:
-      displayName: 2. Enterprise Software Factory
-      description: Produce real factory proposals through source-driven roles, measured checks, and bounded evidence-based feedback.
-      worker: Demo Coordinator
-      inputs: The same task ID, artifact directory, manifest and next_stage from intake or QR migration.
-      outputs: The manifest, measured results, artifact paths, next_scope and next_stage.
-      to:
-        - stage: governance
-          when: next_scope is governance; the dashboard enters Factory Sync.
-      start:
-        to: spec_linter
-      stages:
-        spec_linter:
-          displayName: Spec Linter Agent
-          worker: Spec Linter Agent
-          prompt: Read spec-linter and demo-artifacts. Inspect actual YAML and author line-level findings; on a verified QR return recheck mechanical evidence only.
-          to:
-            - stage: eval_harness
-              when: next_stage is eval_harness; the QR return is verified and authored review/governance evidence is current.
-            - stage: orchestrator
-              when: validates indentation report; next_stage is orchestrator, including inspected baseline defects.
-          x-fabrikon-stage:
-            maxVisits: 2
-        orchestrator:
-          displayName: Orchestrator Agent
-          worker: Orchestrator Agent
-          prompt: Read orchestrator and demo-artifacts. Assess actual request dependencies and current results; author the next-role handoff without implementing it.
-          to:
-            - stage: meta_architect
-              when: next_stage is meta_architect; supporting results are current and justified no-ops are documented.
-            - stage: whitespace_quota
-              when: next_stage is whitespace_quota; the actual-source whitespace assessment is missing or stale.
-            - stage: rfc_writer
-              when: next_stage is rfc_writer; the current source-specific RFC-419 result is missing or stale.
-            - stage: prompt_refiner
-              when: next_stage is prompt_refiner; the relevant prompt assessment is missing or stale.
-          x-fabrikon-stage:
-            maxVisits: 6
-        meta_architect:
-          displayName: Meta-Architect Agent
-          worker: Meta-Architect Agent
-          prompt: Read meta-architect and demo-artifacts. Integrate the real request/RFC/refinements into the isolated actual-source proposal; return missing support or a full diff and evidence.
-          to:
-            - stage: orchestrator
-              when: next_stage is orchestrator; collect the missing supporting artifact.
-            - stage: spec_reviewer
-              when: proposes v4.2; next_stage is spec_reviewer.
-          x-fabrikon-stage:
-            maxVisits: 6
-        whitespace_quota:
-          displayName: Whitespace Quota Agent
-          worker: Whitespace Quota Agent
-          prompt: Read whitespace-quota and demo-artifacts. Propose one justified actual-source whitespace cleanup with semantic proof, or a checked no-op.
-          to:
-            - stage: factory_dashboard
-              when: "10,000 PRs merged is the joke label; next_stage is factory_dashboard after a justified patch or no-op and zero external merges."
-          x-fabrikon-stage:
-            maxVisits: 2
-        rfc_writer:
-          displayName: RFC Writer Agent
-          worker: RFC Writer Agent
-          prompt: Read rfc-writer and demo-artifacts. Author RFC-419 from the actual source/request with alternatives and executable acceptance checks.
-          to:
-            - stage: meta_architect
-              when: RFC-419; next_stage is meta_architect.
-          x-fabrikon-stage:
-            maxVisits: 2
-        prompt_refiner:
-          displayName: Prompt Refiner Agent
-          worker: Prompt Refiner Agent
-          prompt: Read prompt-refiner and demo-artifacts. Author a targeted actual-worker prompt refinement, diff and behavioral cases, or a justified no-op.
-          to:
-            - stage: meta_architect
-              when: adds rigor; next_stage is meta_architect.
-          x-fabrikon-stage:
-            maxVisits: 2
-        spec_reviewer:
-          displayName: Spec Reviewer Agent
-          worker: Spec Reviewer Agent
-          prompt: Read spec-reviewer and demo-artifacts. Review the actual full diff and exact-candidate checks; return located corrections, human decisions, or advisory acceptance.
-          to:
-            - stage: meta_architect
-              when: next_stage is meta_architect; unambiguous findings need the one permitted correction pass.
-            - stage: governance_gate
-              when: approves own PR is the joke label; next_stage is governance_gate after artifact self-review.
-          x-fabrikon-stage:
-            maxVisits: 2
-        governance_gate:
-          displayName: Governance Gate
-          description: An automated artifact-completeness decision, not a pause for a person.
-          worker: Demo Coordinator
-          prompt: Read factory-governance and demo-artifacts. Judge current evidence; request a child only for an identified capability gap, approve for evaluation, or report a blocker.
-          to:
-            - stage: sub_factory
-              when: needs more rigor; next_stage is sub_factory and recursion is zero.
-            - stage: eval_harness
-              when: approved; next_stage is eval_harness and current evidence supports the proposal without unresolved blockers.
-          x-fabrikon-stage:
-            maxVisits: 2
-        sub_factory:
-          displayName: Sub-Factory Generator
-          worker: Demo Coordinator
-          prompt: Read factory-generation and demo-artifacts. Design and validate a real child for the identified gap using actual parent contracts. Do not apply or launch it.
-          to:
-            - stage: meta_factory
-              when: emits factory.yaml; next_stage is meta_factory.
-          x-fabrikon-stage:
-            maxVisits: 1
-        meta_factory:
-          displayName: Meta-Factory v1.0
-          worker: Demo Coordinator
-          prompt: Read factory-generation and demo-artifacts. Author contextual child prompts and evaluation cases; return proposed diffs without blindly appending them.
-          to:
-            - stage: orchestrator
-              when: generates prompts; next_stage is orchestrator.
-          x-fabrikon-stage:
-            maxVisits: 1
-        eval_harness:
-          displayName: Eval Harness
-          worker: Demo Coordinator
-          prompt: Read factory-evaluation and demo-artifacts. Run actual candidate checks and report per-file measurements separately from parser and behavioral results.
-          to:
-            - stage: factory_dashboard
-              when: grades yaml formatting; next_stage is factory_dashboard.
-          x-fabrikon-stage:
-            maxVisits: 2
-        factory_dashboard:
-          displayName: "Factory Dashboard\n99.4% Rigor Score"
-          worker: Demo Coordinator
-          prompt: Read factory-evaluation and demo-artifacts. Aggregate actual reports; identify real stale evidence rather than treating expected proposal edits as drift.
-          to:
-            - stage: orchestrator
-              when: next_stage is orchestrator; the whitespace assessment completed and orchestration must collect support or select the ready architect.
-            - stage: meta_architect
-              when: drift detected; next_stage is meta_architect and the single drift pass is recorded.
-            - stage: end
-              when: next_scope is governance; send the measured dashboard to Factory Sync.
-          x-fabrikon-stage:
-            maxVisits: 3
+        timeout:
+          duration: "15m"
+          onTimeout: pause_gate
+        outputSchema:
+          type: object
+          additionalProperties: false
+          required:
+            - goal_summary
+            - data_shape
+            - affected_files
+            - verification_commands
+            - risk_notes
+          properties:
+            goal_summary:
+              type: string
+              minLength: 1
+              pattern: "\\S"
+            data_shape:
+              type: string
+              minLength: 1
+              pattern: "\\S"
+            affected_files:
+              type: array
+              items:
+                type: string
+                minLength: 1
+                pattern: "\\S"
+            verification_commands:
+              type: array
+              minItems: 1
+              items:
+                type: string
+                minLength: 1
+                pattern: "\\S"
+            risk_notes:
+              type: array
+              items:
+                type: string
+                minLength: 1
+                pattern: "\\S"
+      to: build
+    build:
+      displayName: Builder
+      description: Implement the smallest change with behavior tests and passing local Go checks.
+      worker: Builder
+      inputs: Work item description, optional intake_plan output, and optional steering_notes.
+      outputs: summary, changed_files, tests_added_or_updated, local_check_passed
+      prompt: Read pstack-core and pstack-build. Implement the smallest change, add behavior tests, run go vet and go test -race, remove dead comments, and emit the build JSON contract.
+      budget:
+        maxUsd: 0.75
+        warnAtPercent: 80
+        onExceed: pause_gate
       x-fabrikon-stage:
-        maxVisits: 2
-    governance:
-      displayName: 3. Governance & Synergy
-      description: Prepare an evidence-based sync, losslessly encode the real proposed YAML, and deliver the proposal with one poteto.
-      worker: Demo Coordinator
-      inputs: The same artifact directory, manifest and measured dashboard from enterprise.
-      outputs: The manifest, actual artifact paths, next_scope and next_stage; report whether one poteto was produced or Actual Product was blocked.
-      to:
-        - stage: enterprise
-          when: next_scope is enterprise; opens RFC and returns the retained YAML to the Spec Linter Agent.
-        - stage: intake
-          when: next_scope is intake; Actual Product is blocked on Meta-Factory v2 and returns to the Backlog Icebox.
-        - stage: end
-          when: next_scope is end; exactly one poteto has been produced.
-      start:
-        to: factory_sync
-      stages:
-        factory_sync:
-          displayName: "Factory Sync\n(48 attendees, MWF)"
-          worker: Demo Coordinator
-          prompt: Read factory-governance and demo-artifacts. Author an actual decision-ready agenda and action items; do not claim attendance or a meeting.
-          to:
-            - stage: actual_product
-              when: last 2m if time; next_stage is actual_product only for the explicitly requested product demo.
-            - stage: qr_migration
-              when: action item; next_stage is qr_migration and the QR loop has not run.
-            - stage: poteto
-              when: Q4 deliverable; next_stage is poteto after the QR round trip.
-        qr_migration:
-          displayName: "Migrate factory.yaml\nto factory.qr.png"
-          worker: Demo Coordinator
-          prompt: Read qr-migration and demo-artifacts. Encode the complete proposed YAML, decode every tile, prove byte equality and author the actual follow-up RFC.
-          to:
-            - stage: end
-              when: opens RFC; next_scope is enterprise and next_stage is spec_linter.
-        poteto:
-          displayName: "Net Output:\n1 (one) poteto"
-          worker: Demo Coordinator
-          prompt: Read factory-governance and demo-artifacts. Deliver the real proposal and current evidence alongside exactly one poteto.txt.
-          to: end
-        actual_product:
-          displayName: Actual Product
-          worker: Demo Coordinator
-          prompt: Read factory-governance and demo-artifacts. Preserve the explicit Actual Product request, record its Meta-Factory v2 blocker and return it to the icebox.
-          to:
-            - stage: end
-              when: blocked on Meta-Factory v2; next_scope is intake and next_stage is backlog_icebox.
+        writable: true
+        detached: false
+        executionMode: auto
+        pushBranch: false
+        maxVisits: 3
+        timeout:
+          duration: "15m"
+          onTimeout: pause_gate
+        outputSchema:
+          type: object
+          additionalProperties: false
+          required:
+            - summary
+            - changed_files
+            - tests_added_or_updated
+            - local_check_passed
+          properties:
+            summary:
+              type: string
+              minLength: 1
+              pattern: "\\S"
+            changed_files:
+              type: array
+              items:
+                type: string
+                minLength: 1
+                pattern: "\\S"
+            tests_added_or_updated:
+              type: array
+              items:
+                type: string
+                minLength: 1
+                pattern: "\\S"
+            local_check_passed:
+              type: boolean
+      gates:
+        go_vet_test:
+          x-fabrikon-gate:
+            check:
+              command: "go vet ./... && go test -race ./..."
+              onFail: route
+            fallbackTransition: build
+      to: prove_review
+    prove_review:
+      displayName: Proof and Review
+      description: Independently verify behavior, check blast radius, upload proof report, and review diff.
+      worker: Proof and Review
+      inputs: Applied build patch, work item description, and optional intake_plan output.
+      outputs: verdict, pr_title, pr_body, proof_artifacts, critical_findings, blast_radius_notes
+      prompt: Read pstack-core and pstack-prove. Exercise the built binary and tests in a clean context, upload a Markdown proof report via artifact_upload with kind markdown and retention_class pr_evidence, review the diff adversarially, and emit the prove_review JSON contract.
+      budget:
+        maxUsd: 0.5
+        warnAtPercent: 80
+        onExceed: pause_gate
       x-fabrikon-stage:
+        writable: false
+        detached: true
+        executionMode: plan
+        pushBranch: false
+        maxVisits: 3
+        timeout:
+          duration: "15m"
+          onTimeout: pause_gate
+        outputSchema:
+          type: object
+          additionalProperties: false
+          required:
+            - verdict
+            - pr_title
+            - pr_body
+            - proof_artifacts
+            - critical_findings
+            - blast_radius_notes
+          properties:
+            verdict:
+              type: string
+              enum:
+                - pass
+                - reject
+            pr_title:
+              type: string
+            pr_body:
+              type: string
+            proof_artifacts:
+              type: array
+              items:
+                type: string
+                minLength: 1
+                pattern: "\\S"
+            critical_findings:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - file
+                  - line
+                  - repro
+                properties:
+                  file:
+                    type: string
+                    minLength: 1
+                    pattern: "\\S"
+                  line:
+                    type: integer
+                    minimum: 1
+                  repro:
+                    type: string
+                    minLength: 1
+                    pattern: "\\S"
+            blast_radius_notes:
+              type: array
+              items:
+                type: string
+                minLength: 1
+                pattern: "\\S"
+          allOf:
+            - if:
+                properties:
+                  verdict:
+                    const: pass
+                required:
+                  - verdict
+              then:
+                properties:
+                  pr_title:
+                    type: string
+                    minLength: 1
+                    pattern: "\\S"
+                  pr_body:
+                    type: string
+                    minLength: 1
+                    pattern: "\\S"
+                  proof_artifacts:
+                    type: array
+                    minItems: 1
+            - if:
+                properties:
+                  verdict:
+                    const: reject
+                required:
+                  - verdict
+              then:
+                properties:
+                  critical_findings:
+                    type: array
+                    minItems: 1
+      gates:
+        human_approval_gate:
+          prompt: "Inspect the proof artifacts, git diff, and proposed PR title and body. Approve to push and open the PR, or reject to route back to build."
+          outputs: decision
+          x-fabrikon-gate:
+            predicate:
+              all:
+                - source: outputs
+                  path: verdict
+                  op: eq
+                  value: pass
+                - source: run
+                  path: requires_human_approval
+                  op: eq
+                  value: true
+            timeout: "12h"
+            onTimeout: stuck
+            rejectAction: route
+            fallbackTransition: build
+      to:
+        - stage: build
+          when: "verdict is reject"
+          x-fabrikon-edge:
+            predicate:
+              source: outputs
+              path: verdict
+              op: eq
+              value: reject
+        - stage: build
+          when: "human approval rejected"
+          x-fabrikon-edge:
+            predicate:
+              source: gates
+              path: human_approval_gate.status
+              op: eq
+              value: rejected
+        - stage: ship
+          when: "verdict is pass"
+          x-fabrikon-edge:
+            predicate:
+              source: outputs
+              path: verdict
+              op: eq
+              value: pass
+    ship:
+      displayName: Shipper
+      description: Verify clean branch worktree, push prepared commit, and emit ship_pr stub.
+      worker: Shipper
+      inputs: Approved patch worktree on runs.branch_name and prove_review metadata.
+      outputs: draft, pull_requests
+      prompt: Read pstack-core and pstack-ship. Confirm the worktree is clean and HEAD matches the prepared commit, push HEAD to origin, never edit repository files or run gh pr create, and emit the ship_pr JSON stub.
+      budget:
+        maxUsd: 0.25
+        warnAtPercent: 80
+        onExceed: pause_gate
+      x-fabrikon-stage:
+        writable: false
+        detached: false
+        executionMode: auto
+        pushBranch: true
+        outputContract: ship_pr
         maxVisits: 2
+        timeout:
+          duration: "15m"
+          onTimeout: pause_gate
+      to: end
 x-fabrikon-policy:
-  maxRunWallTime: 4h
-  maxTurnsPerAttempt: 25
-  maxTokensPerAttempt: 1000000
+  strictStageOutputs: true
+  protectedPaths:
+    - ".factory/**"
+    - ".github/**"
+    - "go.mod"
+    - "go.sum"
+    - "internal/auth/**"
+  maxAutoSkipFiles: 8
+  maxAutoSkipLines: 250
   stuckThresholds:
-    logSilentAfter: 20m
-  maxStageVisits: 6
-  maxRunStages: 64
-  runTestSuitesOnPR: true
+    approvalOverdueAfter: "12h"
+  maxRunStages: 12
+  maxTokensPerAttempt: 250000
+  maxRunWallTime: "45m"
+  maxPostPRFixCycles: 0
+  circuitBreaker:
+    enabled: true
+    window: "6h"
+    consecutiveFailures: 3
+    burstSpendUsd: 25.0
+    cooldown: "30m"
+    tripAction: pause_factory
+  mergeQueue:
+    enabled: true
+    requireChecks:
+      - ci
